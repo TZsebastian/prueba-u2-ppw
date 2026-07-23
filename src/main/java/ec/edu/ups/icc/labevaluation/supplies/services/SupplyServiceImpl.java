@@ -59,4 +59,21 @@ public class SupplyServiceImpl implements SupplyService {
 
         return supplyMapper.toDto(updatedEntity);
     }
+
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        SupplyEntity entity = supplyRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new SupplyNotFoundException("Insumo no encontrado con id: " + id));
+
+                
+        if (entity.getQuantity() != null && entity.getQuantity() > 0) {
+            throw new SupplyConflictException("Supply cannot be deleted while quantity is greater than zero");
+        }
+
+        entity.setDeleted(true);
+        entity.setActive(false);
+
+        supplyRepository.save(entity);
+    }
 }
