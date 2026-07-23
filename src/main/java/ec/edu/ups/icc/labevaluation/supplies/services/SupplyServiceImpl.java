@@ -1,0 +1,36 @@
+package ec.edu.ups.icc.labevaluation.supplies.services;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import ec.edu.ups.icc.labevaluation.supplies.dtos.CreateSupplyDto;
+import ec.edu.ups.icc.labevaluation.supplies.dtos.SupplyResponseDto;
+import ec.edu.ups.icc.labevaluation.supplies.entities.SupplyEntity;
+import ec.edu.ups.icc.labevaluation.supplies.exceptions.SupplyConflictException;
+import ec.edu.ups.icc.labevaluation.supplies.mappers.SupplyMapper;
+import ec.edu.ups.icc.labevaluation.supplies.repositories.SupplyRepository;
+
+@Service
+public class SupplyServiceImpl implements SupplyService {
+
+    private final SupplyRepository supplyRepository;
+    private final SupplyMapper supplyMapper;
+
+    public SupplyServiceImpl(SupplyRepository supplyRepository, SupplyMapper supplyMapper) {
+        this.supplyRepository = supplyRepository;
+        this.supplyMapper = supplyMapper;
+    }
+
+    @Override
+    @Transactional
+    public SupplyResponseDto create(CreateSupplyDto dto) {
+        if (supplyRepository.existsByNameIgnoreCaseAndDeletedFalse(dto.name())) {
+            throw new SupplyConflictException("El insumo con el nombre '" + dto.name() + "' ya existe.");
+        }
+
+        SupplyEntity entity = supplyMapper.toEntity(dto);
+        SupplyEntity savedEntity = supplyRepository.save(entity);
+
+        return supplyMapper.toDto(savedEntity);
+    }
+}
