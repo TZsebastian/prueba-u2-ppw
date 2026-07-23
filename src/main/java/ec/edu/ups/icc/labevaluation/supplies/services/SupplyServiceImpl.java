@@ -1,5 +1,7 @@
 package ec.edu.ups.icc.labevaluation.supplies.services;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,5 +34,15 @@ public class SupplyServiceImpl implements SupplyService {
         SupplyEntity savedEntity = supplyRepository.save(entity);
 
         return supplyMapper.toDto(savedEntity);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SupplyResponseDto> findLowStock(Integer maxQuantity) {
+        return supplyRepository
+            .findByActiveTrueAndDeletedFalseAndQuantityLessThanOrderByQuantityAsc(maxQuantity)
+            .stream()
+            .map(supplyMapper::toDto)
+            .toList();
     }
 }
