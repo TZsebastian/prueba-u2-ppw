@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import jakarta.servlet.http.HttpServletRequest;
 import ec.edu.ups.icc.labevaluation.core.dto.ErrorResponseDto;
 import ec.edu.ups.icc.labevaluation.core.exceptions.base.ApplicationException;
+import ec.edu.ups.icc.labevaluation.supplies.exceptions.SupplyNotFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -21,10 +22,13 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponseDto> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
+    public ResponseEntity<ErrorResponseDto> handleValidation(MethodArgumentNotValidException ex,
+            HttpServletRequest request) {
         Map<String, String> details = new LinkedHashMap<>();
-        ex.getBindingResult().getFieldErrors().forEach(error -> details.putIfAbsent(error.getField(), error.getDefaultMessage()));
-        return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid request data", request.getRequestURI(), details);
+        ex.getBindingResult().getFieldErrors()
+                .forEach(error -> details.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid request data", request.getRequestURI(),
+                details);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -34,11 +38,19 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponseDto> handleUnexpected(Exception ex, HttpServletRequest request) {
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Unexpected server error", request.getRequestURI(), null);
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Unexpected server error",
+                request.getRequestURI(), null);
     }
 
-    private ResponseEntity<ErrorResponseDto> build(HttpStatus status, String code, String message, String path, Map<String, String> details) {
+    private ResponseEntity<ErrorResponseDto> build(HttpStatus status, String code, String message, String path,
+            Map<String, String> details) {
         return ResponseEntity.status(status).body(new ErrorResponseDto(
-            LocalDateTime.now(), status.value(), status.getReasonPhrase(), code, message, path, details));
+                LocalDateTime.now(), status.value(), status.getReasonPhrase(), code, message, path, details));
+    }
+
+    @ExceptionHandler(SupplyNotFoundException.class)
+    public ResponseEntity<ErrorResponseDto> handleSupplyNotFound(SupplyNotFoundException ex,
+            HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "SUPPLY_NOT_FOUND", ex.getMessage(), request.getRequestURI(), null);
     }
 }

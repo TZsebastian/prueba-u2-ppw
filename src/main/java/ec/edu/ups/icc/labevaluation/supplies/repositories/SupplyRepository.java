@@ -1,6 +1,7 @@
 package ec.edu.ups.icc.labevaluation.supplies.repositories;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -12,4 +13,6 @@ public interface SupplyRepository extends JpaRepository<SupplyEntity, Long> {
     boolean existsByNameIgnoreCaseAndDeletedFalse(String name);
 
     List<SupplyEntity> findByActiveTrueAndDeletedFalseAndQuantityLessThanOrderByQuantityAsc(Integer maxQuantity);
+
+    Optional<SupplyEntity> findByIdAndDeletedFalse(Long id);
 }

@@ -7,8 +7,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ec.edu.ups.icc.labevaluation.supplies.dtos.CreateSupplyDto;
 import ec.edu.ups.icc.labevaluation.supplies.dtos.SupplyResponseDto;
+import ec.edu.ups.icc.labevaluation.supplies.dtos.UpdateSupplyQuantityDto;
 import ec.edu.ups.icc.labevaluation.supplies.entities.SupplyEntity;
 import ec.edu.ups.icc.labevaluation.supplies.exceptions.SupplyConflictException;
+import ec.edu.ups.icc.labevaluation.supplies.exceptions.SupplyNotFoundException;
 import ec.edu.ups.icc.labevaluation.supplies.mappers.SupplyMapper;
 import ec.edu.ups.icc.labevaluation.supplies.repositories.SupplyRepository;
 
@@ -40,9 +42,21 @@ public class SupplyServiceImpl implements SupplyService {
     @Transactional(readOnly = true)
     public List<SupplyResponseDto> findLowStock(Integer maxQuantity) {
         return supplyRepository
-            .findByActiveTrueAndDeletedFalseAndQuantityLessThanOrderByQuantityAsc(maxQuantity)
-            .stream()
-            .map(supplyMapper::toDto)
-            .toList();
+                .findByActiveTrueAndDeletedFalseAndQuantityLessThanOrderByQuantityAsc(maxQuantity)
+                .stream()
+                .map(supplyMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public SupplyResponseDto updateQuantity(Long id, UpdateSupplyQuantityDto dto) {
+        SupplyEntity entity = supplyRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new SupplyNotFoundException("Insumo no encontrado con id: " + id));
+
+        entity.setQuantity(dto.quantity());
+        SupplyEntity updatedEntity = supplyRepository.save(entity);
+
+        return supplyMapper.toDto(updatedEntity);
     }
 }
